@@ -1,0 +1,22 @@
+{
+  "name": "hw5-node-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express + SQLite backend for Kristhian's React portfolio",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node --check server.js && node --check src/db.js && node --check public/app.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.0.0",
+    "dotenv": "^16.5.0",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "multer": "^2.0.2"
+  }
+}
