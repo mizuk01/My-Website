@@ -254,3 +254,7 @@ dmypy.json
 .pyre/
 
 venv/
+
+# Local portfolio data and uploaded files
+/data/
+/uploads/
