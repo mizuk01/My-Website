@@ -13,4 +13,4 @@ npm start
 
 Then open `http://localhost:3000`.
 
-The contact form sends messages to `kristhianmoreira@gmail.com` through [Resend](https://resend.com), then saves successfully delivered messages to the SQLite database in `data/portfolio.sqlite`. Keep `.env` and local database files out of version control.
+The contact form sends messages to `kristhianmoreira@gmail.com` through [Resend](https://resend.com), then saves successfully delivered messages to the SQLite database in `data/portfolio.sqlite`.
