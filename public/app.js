@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 const h = React.createElement;
 const GITHUB = 'https://github.com/mizuk01';
+const letterSpans = (text, className) => [...text].map((letter, index) => h('span', { key: `${className}-${index}`, className }, letter));
 const projects = [
   {
     id: 'ai',
@@ -27,20 +28,57 @@ function Header({ page, navigate }) {
   const pages = [['home', 'Home'], ['projects', 'Projects'], ['about', 'About'], ['contact', 'Contact'], ['github', 'GitHub']];
   return h('header', { className: 'site-header' },
     h('a', { className: 'wordmark', href: '#home', onClick: () => navigate('home'), 'aria-label': "Kristhian's home" },
-      h('span', { className: 'wordmark-mark' }, 'K'), h('span', null, 'Kristhian'), h('span', { className: 'wordmark-period' }, '.')),
+      h('span', { className: 'wordmark-mark' }, 'K'), h('span', { className: 'wordmark-name' }, ...letterSpans('Kristhian', 'nav-letter')), h('span', { className: 'wordmark-period' }, '.')),
     h('button', { className: 'menu-toggle', type: 'button', 'aria-expanded': menuOpen, 'aria-label': menuOpen ? 'Close menu' : 'Open menu', onClick: () => setMenuOpen(!menuOpen) }, menuOpen ? 'Close' : 'Menu'),
     h('nav', { className: menuOpen ? 'nav-open' : '', 'aria-label': 'Main navigation' },
-      ...pages.map(([id, label]) => h('a', { key: id, href: `#${id}`, className: page === id ? 'active' : '', 'aria-current': page === id ? 'page' : undefined, onClick: () => { navigate(id); setMenuOpen(false); } }, label)),
+      ...pages.map(([id, label]) => h('a', { key: id, href: `#${id}`, className: page === id ? 'active' : '', 'aria-current': page === id ? 'page' : undefined, onClick: () => { navigate(id); setMenuOpen(false); } }, ...letterSpans(label, 'nav-letter'))),
     ),
   );
 }
 
 function Home({ navigate }) {
+  const roles = ['Software Developer', 'Computer Science Student', 'AI Researcher', 'Dota Player'];
+  const [roleIndex, setRoleIndex] = useState(0);
+  const [roleText, setRoleText] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  useEffect(() => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (reducedMotion.matches) {
+      setRoleText(roles[0]);
+      return;
+    }
+
+    const target = roles[roleIndex];
+    const isDotaPlayer = target === 'Dota Player';
+    let delay;
+    if (!isDeleting && roleText === target) {
+      delay = 1400;
+    } else if (isDeleting && roleText === '') {
+      delay = 350;
+    } else {
+      delay = isDeleting ? (isDotaPlayer ? 10:45) : (isDotaPlayer ? 25:90);
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!isDeleting && roleText === target) {
+        setIsDeleting(true);
+      } else if (isDeleting && roleText === '') {
+        setRoleIndex(index => (index + 1) % roles.length);
+        setIsDeleting(false);
+      } else if (isDeleting) {
+        setRoleText(text => text.slice(0, -1));
+      } else {
+        setRoleText(target.slice(0, roleText.length + 1));
+      }
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [roleIndex, roleText, isDeleting]);
   return h('section', { id: 'home' },
     h('section', { className: 'hero reveal' },
       h('div', { className: 'hero-copy' },
-        h('h1', null, 'Kristhian', h('span', null, '.')),
-        h('p', { className: 'hero-intro' }, 'Software developer.'),
+        h('h1', null, h('span', { className: 'hero-name-text' }, ...letterSpans('Kristhian', 'hero-name-letter')), h('span', null, '.')),
+        h('p', { className: 'hero-intro' },
+          h('span', { className: 'hero-role' }, roleText)),
         h('div', { className: 'hero-actions' },
           h('a', { className: 'button button-primary', href: '#projects', onClick: () => navigate('projects') }, 'Projects '),
           h('a', { className: 'text-link', href: '#about', onClick: () => navigate('about') }, 'About'))),
@@ -86,7 +124,7 @@ function About() {
         h('a', { className: 'text-link', href: GITHUB, target: '_blank', rel: 'noopener noreferrer' }, 'Find me on GitHub'))));
 }
 
-const EMPTY_FORM = { name: '', email: '', topic: 'project', message: '' };
+const EMPTY_FORM = { name: '', email: '', topic: 'project', customTopic: '', message: '' };
 function Contact() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [sent, setSent] = useState(false);
@@ -95,7 +133,8 @@ function Contact() {
   const submit = async event => {
     event.preventDefault(); setError(''); setSending(true);
     try {
-      const response = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      const payload = { ...form, topic: form.topic === 'other' ? `Other: ${form.customTopic.trim()}` : form.topic };
+      const response = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       if (!response.ok) throw new Error((await response.json()).error || 'Your message could not be sent. Please try again.');
       setForm(EMPTY_FORM); setSent(true);
     } catch (issue) { setError(issue.message); }
@@ -106,8 +145,9 @@ function Contact() {
     h('section', { className: 'contact-layout reveal' },
       h('div', { className: 'contact-copy' }, h('h1', null, 'Contact me')),
       h('div', { className: 'contact-form-card' }, sent ? h('div', { className: 'success-message', role: 'status' }, h('span', null, '✓'), h('h2', null, 'Message sent'), h('p', null, 'Thanks for reaching out. I’ll be in touch.'), h('button', { className: 'text-link', onClick: () => setSent(false) }, 'Send another message')) : h('form', { onSubmit: submit },
-        h('div', { className: 'form-row' }, h('label', null, 'Name', h('input', { name: '', autoComplete: '', value: form.name, onChange: update, minLength: 2, required: true, placeholder: '' })), h('label', null, 'Email address', h('input', { name: 'email', type: 'email', autoComplete: 'email', value: form.email, onChange: update, required: true, placeholder: 'you@example.com' }))),
+        h('div', { className: 'form-row' }, h('label', null, 'Name', h('input', { name: 'name', autoComplete: 'name', value: form.name, onChange: update, minLength: 2, required: true, placeholder: 'Your name' })), h('label', null, 'Email address', h('input', { name: 'email', type: 'email', autoComplete: 'email', value: form.email, onChange: update, required: true, placeholder: 'you@example.com' }))),
         h('label', null, 'What’s this about?', h('select', { name: 'topic', value: form.topic, onChange: update }, h('option', { value: 'project' }, 'A project'), h('option', { value: 'collaboration' }, 'Collaboration'), h('option', { value: 'other' }, 'Something else'))),
+        form.topic === 'other' && h('label', null, 'What would you like to talk about?', h('input', { name: 'customTopic', value: form.customTopic, onChange: update, maxLength: 70, required: true, placeholder: 'Add your topic' })),
         h('label', null, 'Your message', h('textarea', { name: 'message', value: form.message, onChange: update, minLength: 10, maxLength: 500, rows: 5, required: true, placeholder: 'Tell me a little about it…' })),
         error && h('p', { className: 'field-error', role: 'alert' }, error),
         h('button', { className: 'button button-primary submit-button', type: 'submit', disabled: sending }, sending ? 'Sending…' : 'Send message', )))));
@@ -159,7 +199,7 @@ function App() {
       h(About),
       h(Contact),
       h(GitHub)),
-    h('footer', { className: 'site-footer' }, h('a', { className: 'wordmark', href: '#home' }, h('span', { className: 'wordmark-mark' }, 'K'), h('span', null, 'Kristhian'), h('span', { className: 'wordmark-period' }, '.')), h('p', null, '© 2026 Kristhian'), h('a', { className: 'footer-link', href: GITHUB, target: '_blank', rel: 'noopener noreferrer' }, 'GitHub')),
+    h('footer', { className: 'site-footer' }, h('a', { className: 'wordmark', href: '#home' }, h('span', { className: 'wordmark-mark' }, 'K'), h('span', { className: 'wordmark-name' }, ...letterSpans('Kristhian', 'nav-letter')), h('span', { className: 'wordmark-period' }, '.')), h('p', null, '© 2026 Kristhian'), h('a', { className: 'footer-link', href: GITHUB, target: '_blank', rel: 'noopener noreferrer' }, 'GitHub')),
     scrollY > 500 && h('a', { className: 'back-to-top', href: '#home', 'aria-label': 'Back to top' }, '↑'));
 }
 createRoot(document.getElementById('root')).render(h(App));
